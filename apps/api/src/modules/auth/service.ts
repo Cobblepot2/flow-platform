@@ -36,10 +36,11 @@ export async function findIdentityUser(db: Pick<Database, 'select'>, openId: str
 export async function loginWithIdentity(db: Database, identity: ExternalIdentity, admins: ReadonlySet<string>, now: Date) {
   return db.transaction(async (tx) => {
     await lockUserDirectory(tx)
-    const existing = await findIdentityUser(tx, identity.openId, identity.unionId ?? null)
+    const unionId = identity.unionId?.trim() || null
+    const existing = await findIdentityUser(tx, identity.openId, unionId)
     if (existing && !existing.isActive) throw unauthorized()
     const fields = {
-      feishuOpenId: identity.openId, feishuUnionId: identity.unionId ?? existing?.feishuUnionId ?? null,
+      feishuOpenId: identity.openId, feishuUnionId: unionId ?? existing?.feishuUnionId ?? null,
       name: identity.name, email: identity.email ?? null, avatarUrl: identity.avatarUrl ?? null,
       firstLoginAt: existing?.firstLoginAt ?? now, updatedAt: now,
     }

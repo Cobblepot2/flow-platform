@@ -260,6 +260,9 @@ describe('REST + PostgreSQL', () => {
     const signedIn = await loginWithIdentity(db, { name: person.name, openId: flowOpenId, unionId: person.unionId },
       new Set(), clock.now())
     expect(signedIn).toMatchObject({ id: synced.id, feishuOpenId: flowOpenId })
+    const withoutUnion = await loginWithIdentity(db, { name: person.name, openId: flowOpenId, unionId: '' },
+      new Set(), clock.now())
+    expect(withoutUnion.feishuUnionId).toBe(person.unionId)
     const { data: active } = await call(adminBase + '/users?q=研发', 'GET', undefined, admin.cookie)
     expect(active).toMatchObject([{ id: synced.id, hasLoggedIn: true }])
     const { data: overview } = await call(adminBase + '/projects', 'GET', undefined, admin.cookie)
