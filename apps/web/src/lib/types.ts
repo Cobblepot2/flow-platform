@@ -9,7 +9,7 @@ export type IterationStatus = 'planned' | 'active' | 'closed'
 
 export interface PublicUser {
   id: string
-  feishuOpenId: string
+  feishuOpenId: string | null
   name: string
   email: string | null
   avatarUrl: string | null
@@ -233,7 +233,7 @@ export interface AdminProjectSummary {
 }
 
 export interface SyncWorkplaceResult {
-  syncedCount: number
-  createdCount: number
-  updatedCount: number
+  synced: number
+  skippedWithoutUnionId: number
+  skippedInactive: number
 }

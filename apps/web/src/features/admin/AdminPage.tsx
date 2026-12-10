@@ -40,7 +40,8 @@ export function AdminPage({ user }: { user: PublicUser }) {
     mutationFn: syncWorkplaceUsers,
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['admin-users'] })
-      showToast(`已从飞书中台同步 ${res.syncedCount} 位同事`)
+      const extra = res.skippedWithoutUnionId > 0 ? `（跳过 ${res.skippedWithoutUnionId} 位缺少 unionId）` : ''
+      showToast(`已从飞书中台同步 ${res.synced} 位同事${extra}`)
     },
     onError: (err) => showToast(err instanceof ApiClientError ? err.message : '同步失败', 'error'),
   })
