@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ItemType, ReviewMode } from '@maxout/shared'
-import { dateInTimeZone, defaultWorkItemPriority, priorities, severities } from '@maxout/shared'
+import { dateInTimeZone, defaultWorkItemPriority, fridayOfWeek, priorities, severities } from '@maxout/shared'
 import { Dialog } from '../../components/Dialog'
 import { useToast } from '../../components/Toast'
 import { ApiClientError, createWorkItem, listIterations, listMembers, listProjectItems } from '../../lib/api'
@@ -23,8 +23,8 @@ export function CreateItemModal({ open, projectKey, onClose }: CreateItemModalPr
   const [priority, setPriority] = useState<Priority>(defaultWorkItemPriority)
   const [assigneeId, setAssigneeId] = useState('')
   const [reviewerId, setReviewerId] = useState('')
-  const [estimateDays, setEstimateDays] = useState('2')
   const [plannedStartDate, setPlannedStartDate] = useState<string | null>(null)
+  const [deadlineOverride, setDeadlineOverride] = useState<string | null>(null)
   const [iterationId, setIterationId] = useState('')
   const [parentStoryId, setParentStoryId] = useState('')
   const [reviewMode, setReviewMode] = useState<ReviewMode>('single')
@@ -40,6 +40,7 @@ export function CreateItemModal({ open, projectKey, onClose }: CreateItemModalPr
       setDescription('')
       setPriority(defaultWorkItemPriority)
       setPlannedStartDate(null)
+      setDeadlineOverride(null)
       setEnvironment('')
       setErrorMsg('')
       setFieldErrors({})
@@ -64,6 +65,7 @@ export function CreateItemModal({ open, projectKey, onClose }: CreateItemModalPr
 
   const writableMembers = members.filter((m) => m.role !== 'viewer')
   const startDate = plannedStartDate ?? dateInTimeZone(new Date())
+  const deadline = deadlineOverride ?? fridayOfWeek(startDate) ?? ''
 
   const createMut = useMutation({
     mutationFn: () => {
@@ -75,8 +77,8 @@ export function CreateItemModal({ open, projectKey, onClose }: CreateItemModalPr
         iterationId: iterationId || null,
         assigneeId: assigneeId || null,
         reviewerId: reviewerId || null,
-        estimateDays: Number(estimateDays || 0),
         plannedStartDate: startDate,
+        deadline: deadline || null,
       }
       if (type === 'story') {
         return createWorkItem(projectKey, { ...base, type: 'story', reviewMode: 'single' })
@@ -206,17 +208,20 @@ export function CreateItemModal({ open, projectKey, onClose }: CreateItemModalPr
             )}
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="new-estimate" className="block text-xs font-medium">预计天数</label>
+            <label htmlFor="new-deadline" className="block text-xs font-medium">截止日期</label>
             <input
-              id="new-estimate"
-              name="estimateDays"
-              type="number"
-              min={0}
-              step={1}
-              value={estimateDays}
-              onChange={(e) => setEstimateDays(e.target.value)}
+              id="new-deadline"
+              name="deadline"
+              type="date"
+              value={deadline}
+              onChange={(e) => setDeadlineOverride(e.target.value)}
+              aria-invalid={fieldErrors.deadline ? true : undefined}
+              aria-describedby={fieldErrors.deadline ? 'new-deadline-error' : undefined}
               className="w-full px-2.5 py-2 rounded-lg border hairline bg-[var(--background)] text-xs tabular-nums"
             />
+            {fieldErrors.deadline && (
+              <p id="new-deadline-error" className="text-xs text-[var(--error)]">{fieldErrors.deadline}</p>
+            )}
           </div>
         </div>
 

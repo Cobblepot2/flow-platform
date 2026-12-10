@@ -1,4 +1,5 @@
 import type { ItemStatus } from './registry.js'
+import { calendarDate } from './schema.js'
 
 export const shanghai = 'Asia/Shanghai'
 const dayMilliseconds = 86_400_000
@@ -9,6 +10,15 @@ export function dateInTimeZone(instant: Date, zone = shanghai): string {
   }).formatToParts(instant)
   const value = (type: string) => parts.find((part) => part.type === type)?.value
   return [value('year'), value('month'), value('day')].join('-')
+}
+
+export function fridayOfWeek(value: string): string | null {
+  if (!calendarDate.safeParse(value).success) return null
+  const date = new Date(value)
+  const daySinceMonday = (date.getUTCDay() + 6) % 7
+  date.setUTCDate(date.getUTCDate() + 4 - daySinceMonday)
+  const friday = calendarDate.safeParse(date.toISOString().split('T')[0])
+  return friday.success ? friday.data : null
 }
 
 export function computeNaturalCycleDays(startedAt: Date, endAt: Date, zone = shanghai) {

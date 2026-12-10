@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { canTransition } from './registry.js'
-import { computeNaturalCycleDays, dueStatus } from './rules.js'
+import { computeNaturalCycleDays, dueStatus, fridayOfWeek } from './rules.js'
 import { completionInput, createWorkItem, progressInput } from './schema.js'
 import { resolveInitialReviewStage, decideCompletionReview } from '../reviews/rules.js'
 
 describe('work item rules', () => {
+  it('finds Friday in the same Monday-to-Sunday calendar week', () => {
+    for (const input of ['2026-12-28', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']) {
+      expect(fridayOfWeek(input)).toBe('2027-01-01')
+    }
+    expect(fridayOfWeek('2024-02-29')).toBe('2024-03-01')
+    expect(fridayOfWeek('2026-02-30')).toBeNull()
+    expect(fridayOfWeek('')).toBeNull()
+  })
+
   it('uses Shanghai calendar boundaries including weekends', () => {
     const start = new Date('2026-12-11T15:59:00Z')
     expect(computeNaturalCycleDays(start, new Date('2026-12-11T16:01:00Z'))).toBe(1)
