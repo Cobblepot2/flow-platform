@@ -6,8 +6,9 @@ import { dateInTimeZone } from '@maxout/shared'
 import { createApp } from '../app.js'
 import { connectDatabase } from '../db/client.js'
 import { notificationOutbox, users } from '../db/schema.js'
-import { memoryIdentity, memoryNotifier } from '../adapters/memory/index.js'
+import { memoryDirectory, memoryIdentity, memoryNotifier } from '../adapters/memory/index.js'
 import { enqueueDueReminders } from '../modules/reminders/service.js'
+import { loginWithIdentity } from '../modules/auth/service.js'
 import { deliverOutbox } from '../modules/notifications/worker.js'
 
 const url = process.env.FLOW_TEST_DATABASE_URL
@@ -206,4 +207,86 @@ describe('REST + PostgreSQL', () => {
     await call('/api/v1/tokens/' + created.id, 'DELETE', undefined, worker.cookie)
     expect((await app.request(itemUrl, { headers })).status).toBe(401)
   })
+  it('protects administrator operations and synchronizes colleagues without granting Workplace roles', async () => {
+    await db.update(users).set({ globalRole: 'admin' }).where(eq(users.feishuOpenId, names.lead))
+    const admin = await login(names.lead)
+    const member = await login(names.worker)
+    const adminBase = '/api/v1/admin'
+    await call(adminBase + '/users', 'GET', undefined, member.cookie, 403)
+    await call(adminBase + '/users/' + admin.id, 'PATCH', { globalRole: 'member' }, admin.cookie, 400)
+    const { data: token } = await call('/api/v1/tokens', 'POST', { name: 'admin', scopes: ['work_items:read'] }, admin.cookie, 201)
+    const headers = { Authorization: 'Bearer ' + token.token, Cookie: admin.cookie }
+    expect((await app.request(adminBase + '/users', { headers })).status).toBe(403)
+
+    const person = {
+      name: '预同步同事', openId: prefix + '-workplace', unionId: prefix + '-union',
+      active: true, departments: ['研发中心'], avatarUrl: null,
+    }
+    const directoryApp = createApp(db, clock, {
+      ...config, feishuAppId: 'flow-app', directory: memoryDirectory({
+        appId: 'workplace-app', people: [person, { ...person, openId: prefix + '-unknown', unionId: null }],
+      }),
+    })
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await directoryApp.request(adminBase + '/users/sync-workplace', {
+        method: 'POST', headers: { Cookie: admin.cookie },
+      })
+      expect(res.status).toBe(200)
+      expect((await res.json()).data).toEqual({ synced: 1, skippedWithoutUnionId: 1, skippedInactive: 0 })
+    }
+    const { data: matches } = await call(adminBase + '/users?q=研发&globalRole=member&isActive=true', 'GET', undefined, admin.cookie)
+    expect(matches).toMatchObject([{ name: person.name, hasLoggedIn: false, departments: ['研发中心'] }])
+    const synced = matches[0]
+    const { data: project } = await call('/api/v1/projects', 'POST', {
+      key: ('A' + crypto.randomUUID().slice(0, 7)).toUpperCase(), name: 'Administration',
+    }, admin.cookie, 201)
+    const projectPath = '/api/v1/projects/' + project.key
+    await call(projectPath + '/members', 'POST', { userId: synced.id }, admin.cookie)
+    const { data: item } = await call(projectPath + '/items', 'POST', {
+      type: 'task', title: '首次登录前指派', assigneeId: synced.id,
+    }, admin.cookie, 201)
+    await db.insert(notificationOutbox).values({
+      recipientUserId: synced.id, eventType: 'test-assignment', idempotencyKey: prefix + '-directory-assignment',
+      payload: { itemKey: item.itemKey, title: item.title, body: '', url: 'https://example.invalid' },
+      nextRetryAt: clock.now(),
+    }).onConflictDoNothing()
+    const { notifier, messages } = memoryNotifier()
+    await deliverOutbox(db, clock, notifier)
+    const notices = await db.select().from(notificationOutbox).where(eq(notificationOutbox.recipientUserId, synced.id))
+    expect(notices.length).toBeGreaterThan(0)
+    expect(notices.every((notice) => notice.status === 'needs_review')).toBe(true)
+    expect([...messages.values()].some((message) => message.openId === person.openId)).toBe(false)
+    const flowOpenId = prefix + '-flow'
+    const signedIn = await loginWithIdentity(db, { name: person.name, openId: flowOpenId, unionId: person.unionId },
+      new Set(), clock.now())
+    expect(signedIn).toMatchObject({ id: synced.id, feishuOpenId: flowOpenId })
+    const { data: active } = await call(adminBase + '/users?q=研发', 'GET', undefined, admin.cookie)
+    expect(active).toMatchObject([{ id: synced.id, hasLoggedIn: true }])
+    const { data: overview } = await call(adminBase + '/projects', 'GET', undefined, admin.cookie)
+    expect(overview).toContainEqual(expect.objectContaining({
+      id: project.id, owner: { id: admin.id, name: admin.name }, memberCount: 2, gitlabConnected: false,
+    }))
+
+    const { data: memberToken } = await call('/api/v1/tokens', 'POST',
+      { name: 'member', scopes: ['work_items:read'] }, member.cookie, 201)
+    await call(adminBase + '/users/' + member.id, 'PATCH', { isActive: false }, admin.cookie)
+    await call(adminBase + '/users/' + member.id, 'PATCH', { isActive: true }, admin.cookie)
+    await call('/api/v1/me', 'GET', undefined, member.cookie, 401)
+    expect((await app.request('/api/v1/me', { headers: { Authorization: 'Bearer ' + memberToken.token } })).status).toBe(401)
+
+    await call(adminBase + '/users/' + member.id, 'PATCH', { globalRole: 'admin' }, admin.cookie)
+    const secondAdmin = await login(names.worker)
+    const demotions = await Promise.all([
+      app.request(adminBase + '/users/' + admin.id, {
+        method: 'PATCH', headers: { Cookie: admin.cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ globalRole: 'member' }),
+      }),
+      app.request(adminBase + '/users/' + secondAdmin.id, {
+        method: 'PATCH', headers: { Cookie: secondAdmin.cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: false }),
+      }),
+    ])
+    expect(demotions.map((response) => response.status).sort()).toEqual([200, 400])
+  })
+
 })

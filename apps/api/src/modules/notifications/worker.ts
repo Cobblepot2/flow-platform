@@ -22,9 +22,10 @@ export async function deliverOutbox(db: Database, clock: Clock, sender: Notifica
       const firstAttemptAt = notice.firstAttemptAt ?? now
       const expiresAt = firstAttemptAt.getTime() + retryWindowMs
       const where = eq(notificationOutbox.id, notice.id)
-      if (!user.isActive || now.getTime() >= expiresAt) {
+      if (!user.isActive || !user.feishuOpenId || now.getTime() >= expiresAt) {
         await tx.update(notificationOutbox).set({
-          status: 'needs_review', lastError: user.isActive ? 'Retry window elapsed' : 'Recipient inactive',
+          status: 'needs_review', lastError: !user.isActive ? 'Recipient inactive' :
+            !user.feishuOpenId ? 'Recipient Feishu identity unavailable' : 'Retry window elapsed',
         }).where(where)
         return true
       }

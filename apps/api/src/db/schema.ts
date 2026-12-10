@@ -31,8 +31,11 @@ export const outboxStatus = pgEnum('outbox_status', ['pending', 'sent', 'failed'
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
-  feishuOpenId: text('feishu_open_id').notNull().unique(),
-  feishuUnionId: text('feishu_union_id'),
+  feishuOpenId: text('feishu_open_id').unique(),
+  feishuUnionId: text('feishu_union_id').unique(),
+  firstLoginAt: instant('first_login_at'),
+  departments: jsonb('departments').$type<string[]>().notNull().default([]),
+  workplaceSyncedAt: instant('workplace_synced_at'),
   name: text('name').notNull(),
   email: text('email'),
   avatarUrl: text('avatar_url'),

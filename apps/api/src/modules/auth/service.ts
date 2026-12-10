@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { and, eq, gt, sql } from 'drizzle-orm'
+import { and, eq, gt, or, sql } from 'drizzle-orm'
 import { sessions, users } from '../../db/schema.js'
 import type { Database } from '../../db/client.js'
 import type { ExternalIdentity } from '../../ports/identity.js'
-import { unauthorized } from '../../http.js'
+import { invalid, unauthorized } from '../../http.js'
 
 export const sessionName = 'flow_session'
 export const sessionSeconds = 60 * 60 * 24 * 7
@@ -16,21 +16,42 @@ export function randomToken() {
   return randomBytes(32).toString('base64url')
 }
 
-export async function loginWithIdentity(db: Database, identity: ExternalIdentity, admins: ReadonlySet<string>, now: Date) {
-  const elevated = admins.has(identity.openId)
-  const fields = {
-    feishuUnionId: identity.unionId ?? null, name: identity.name,
-    email: identity.email ?? null, avatarUrl: identity.avatarUrl ?? null, updatedAt: now,
+export async function lockUserDirectory(db: Pick<Database, 'execute'>) {
+  await db.execute(sql`select pg_advisory_xact_lock(214970356, 1)`)
+}
+
+export async function findIdentityUser(db: Pick<Database, 'select'>, openId: string | null, unionId: string | null) {
+  const matches = await db.select().from(users).where(or(
+    openId ? eq(users.feishuOpenId, openId) : undefined,
+    unionId ? eq(users.feishuUnionId, unionId) : undefined,
+  )).limit(2)
+  const [user] = matches
+  if (matches.length > 1 || (openId && user?.feishuOpenId && openId !== user.feishuOpenId) ||
+      (unionId && user?.feishuUnionId && unionId !== user.feishuUnionId)) {
+    throw invalid('飞书身份标识冲突，请联系管理员')
   }
-  const [user] = await db.insert(users).values({
-    feishuOpenId: identity.openId, ...fields, globalRole: elevated ? 'admin' : 'member', createdAt: now,
-  }).onConflictDoUpdate({
-    target: users.feishuOpenId,
-    set: { ...fields, ...(elevated ? { globalRole: 'admin' as const } : {}) },
-    setWhere: eq(users.isActive, true),
-  }).returning()
-  if (!user?.isActive) throw unauthorized()
   return user
+}
+
+export async function loginWithIdentity(db: Database, identity: ExternalIdentity, admins: ReadonlySet<string>, now: Date) {
+  return db.transaction(async (tx) => {
+    await lockUserDirectory(tx)
+    const existing = await findIdentityUser(tx, identity.openId, identity.unionId ?? null)
+    if (existing && !existing.isActive) throw unauthorized()
+    const fields = {
+      feishuOpenId: identity.openId, feishuUnionId: identity.unionId ?? existing?.feishuUnionId ?? null,
+      name: identity.name, email: identity.email ?? null, avatarUrl: identity.avatarUrl ?? null,
+      firstLoginAt: existing?.firstLoginAt ?? now, updatedAt: now,
+    }
+    if (existing) {
+      const [user] = await tx.update(users).set(fields).where(eq(users.id, existing.id)).returning()
+      return user!
+    }
+    const [user] = await tx.insert(users).values({
+      ...fields, globalRole: admins.has(identity.openId) ? 'admin' : 'member', createdAt: now,
+    }).returning()
+    return user!
+  })
 }
 
 export async function findDevUser(db: Database, input: { openId?: string; email?: string }) {
@@ -42,8 +63,13 @@ export async function findDevUser(db: Database, input: { openId?: string; email?
 
 export async function issueSession(db: Database, userId: string, now: Date) {
   const token = randomToken()
-  await db.insert(sessions).values({
-    id: digest(token), userId, expiresAt: new Date(now.getTime() + sessionSeconds * 1000), createdAt: now,
+  await db.transaction(async (tx) => {
+    const [user] = await tx.select({ id: users.id }).from(users)
+      .where(and(eq(users.id, userId), eq(users.isActive, true))).for('update')
+    if (!user) throw unauthorized()
+    await tx.insert(sessions).values({
+      id: digest(token), userId, expiresAt: new Date(now.getTime() + sessionSeconds * 1000), createdAt: now,
+    })
   })
   return token
 }
