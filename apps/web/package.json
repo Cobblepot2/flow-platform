@@ -8,7 +8,19 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@maxout/shared": "workspace:*",
+    "@tanstack/react-query": "^5.90.0",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.0",
+    "tailwindcss": "^4.1.0",
     "vite": "^7.3.0"
   }
 }
