@@ -1,0 +1,28 @@
+{
+  "name": "@maxout/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude '**/*.integration.test.ts'",
+    "test:integration": "vitest run src/tests/core.integration.test.ts",
+    "dev": "tsx watch --conditions=development src/server.ts",
+    "start": "node dist/server.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/db/migrate.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.0",
+    "@maxout/shared": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.27.1",
+    "drizzle-orm": "^0.45.0",
+    "hono": "^4.11.0",
+    "postgres": "^3.4.7",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.0"
+  }
+}
