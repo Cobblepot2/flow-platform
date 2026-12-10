@@ -1,6 +1,6 @@
 import {
   Activity, Filter, FolderKanban, KeyRound, Layers, LogOut, Menu,
-  PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, Shield, SunMoon, Target, X,
+  Monitor, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, Shield, Sun, Target, X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -13,6 +13,12 @@ import type { Project, PublicUser } from '../lib/types'
 import { BrandLogo } from './BrandLogo'
 import { Dialog } from './Dialog'
 import { Tooltip } from './Tooltip'
+
+const THEME_OPTIONS: Array<{ mode: ThemeMode; label: string; Icon: typeof Monitor }> = [
+  { mode: 'system', label: '跟随系统', Icon: Monitor },
+  { mode: 'light', label: '浅色', Icon: Sun },
+  { mode: 'dark', label: '深色', Icon: Moon },
+]
 
 export interface WorkspaceFilters {
   type: ItemType | 'all'
@@ -146,33 +152,57 @@ export function AppShell({
           className="app-sidebar hidden md:flex md:flex-col shrink-0 bg-[var(--sidebar)] border-r hairline"
         >
           <div className="sidebar-header border-b hairline shrink-0">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <BrandLogo size={26} />
-              <span className="sidebar-label text-sm font-semibold tracking-tight truncate">Maxout Flow</span>
-            </div>
-            <Tooltip label={collapsed ? '展开侧栏' : '收起侧栏'} placement="end">
-              {(tipProps) => (
-                <button
-                  {...tipProps}
-                  type="button"
-                  id="sidebar-toggle"
-                  onClick={toggle}
-                  aria-controls="desktop-sidebar"
-                  aria-expanded={!collapsed}
-                  aria-label={collapsed ? '展开侧栏' : '收起侧栏'}
-                  className="cursor-pointer"
-                >
-                  {collapsed ? <PanelLeftOpen size={16} aria-hidden="true" /> : <PanelLeftClose size={16} aria-hidden="true" />}
-                </button>
-              )}
-            </Tooltip>
+            {collapsed ? (
+              <Tooltip label="展开侧栏" placement="end">
+                {(tipProps) => (
+                  <button
+                    {...tipProps}
+                    type="button"
+                    id="sidebar-toggle"
+                    onClick={toggle}
+                    aria-controls="desktop-sidebar"
+                    aria-expanded={false}
+                    aria-label="展开侧栏"
+                    className="brand-slot brand-toggle cursor-pointer"
+                  >
+                    <span className="brand-toggle-logo">
+                      <BrandLogo size={26} />
+                    </span>
+                    <span className="brand-toggle-icon">
+                      <PanelLeftOpen size={16} aria-hidden="true" />
+                    </span>
+                  </button>
+                )}
+              </Tooltip>
+            ) : (
+              <>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="brand-slot">
+                    <BrandLogo size={26} />
+                  </span>
+                  <span className="sidebar-label text-sm font-semibold tracking-tight truncate">Maxout Flow</span>
+                </div>
+                <Tooltip label="收起侧栏" placement="end">
+                  {(tipProps) => (
+                    <button
+                      {...tipProps}
+                      type="button"
+                      id="sidebar-toggle"
+                      onClick={toggle}
+                      aria-controls="desktop-sidebar"
+                      aria-expanded={true}
+                      aria-label="收起侧栏"
+                      className="cursor-pointer"
+                    >
+                      <PanelLeftClose size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                </Tooltip>
+              </>
+            )}
           </div>
 
-          <nav aria-label="工作区导航" className="sidebar-nav p-2.5 space-y-1 scroller">
-            <div className="sidebar-section-title px-2.5 py-1.5 text-xs font-medium text-[var(--muted-foreground)]">
-              工作视图
-            </div>
-
+          <nav aria-label="工作区导航" className="sidebar-nav space-y-1 scroller">
             {navItems.map((item) => (
               <Tooltip key={item.key} label={item.label} placement="end" disabled={!collapsed} className="nav-item-tooltip">
                 {(tipProps) => (
@@ -183,9 +213,9 @@ export function AppShell({
                     aria-label={item.label}
                     aria-current={item.active ? 'page' : 'false'}
                     onClick={() => go(item.path)}
-                    className="nav-item w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-left transition-colors disabled:opacity-45 cursor-pointer"
+                    className="nav-item w-full flex items-center justify-between rounded-lg text-sm font-medium text-left transition-colors disabled:opacity-45 cursor-pointer"
                   >
-                    <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex items-center min-w-0">
                       {item.icon}
                       <span className="sidebar-label truncate">{item.label}</span>
                     </span>
@@ -210,9 +240,9 @@ export function AppShell({
                       aria-label="管理"
                       aria-current={route.page === 'admin' ? 'page' : 'false'}
                       onClick={() => go('/admin')}
-                      className="nav-item w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-left transition-colors cursor-pointer"
+                      className="nav-item w-full flex items-center justify-between rounded-lg text-sm font-medium text-left transition-colors cursor-pointer"
                     >
-                      <span className="flex items-center gap-2.5 min-w-0">
+                      <span className="flex items-center min-w-0">
                         <Shield size={16} aria-hidden="true" className="shrink-0" />
                         <span className="sidebar-label truncate">管理</span>
                       </span>
@@ -268,73 +298,85 @@ export function AppShell({
             </div>
           </nav>
 
-          <div className="sidebar-footer p-3 border-t hairline space-y-2.5 shrink-0">
+          <div className="sidebar-footer space-y-2.5 shrink-0">
             <div role="group" aria-label="切换明暗主题" className="sidebar-theme-full grid grid-cols-3 gap-1">
-              {(['system', 'light', 'dark'] as ThemeMode[]).map((m) => {
-                const active = themeMode === m
+              {THEME_OPTIONS.map(({ mode, label, Icon }) => {
+                const active = themeMode === mode
                 return (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setThemeMode(m)}
-                    aria-pressed={active}
-                    className="px-2 py-1 rounded-md border hairline text-xs cursor-pointer"
-                    style={
-                      active
-                        ? {
-                            borderColor: 'var(--primary)',
-                            background: 'color-mix(in oklab, var(--primary) 12%, transparent)',
-                            color: 'var(--primary)',
-                          }
-                        : undefined
-                    }
-                  >
-                    {m === 'system' ? '跟随' : m === 'light' ? '浅色' : '深色'}
-                  </button>
+                  <Tooltip key={mode} label={label} placement="bottom">
+                    {(tipProps) => (
+                      <button
+                        {...tipProps}
+                        type="button"
+                        onClick={() => setThemeMode(mode)}
+                        aria-label={label}
+                        aria-pressed={active}
+                        className="h-7 inline-flex items-center justify-center rounded-md border hairline text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer transition-colors"
+                        style={
+                          active
+                            ? {
+                                borderColor: 'var(--primary)',
+                                background: 'color-mix(in oklab, var(--primary) 12%, transparent)',
+                                color: 'var(--primary)',
+                              }
+                            : undefined
+                        }
+                      >
+                        <Icon size={14} aria-hidden="true" />
+                      </button>
+                    )}
+                  </Tooltip>
                 )
               })}
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div
-                  className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
-                  style={{ background: 'color-mix(in oklab, var(--primary) 16%, transparent)', color: 'var(--primary)' }}
+            <Tooltip label={`切换外观：${THEME_LABELS[themeMode]}`} placement="end">
+              {(tipProps) => (
+                <button
+                  {...tipProps}
+                  type="button"
+                  onClick={cycleTheme}
+                  aria-label={`切换外观：${THEME_LABELS[themeMode]}`}
+                  className="sidebar-theme-compact w-10 h-10 items-center justify-center rounded-lg border hairline text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer"
                 >
-                  {Array.from(user.name)[0] ?? '?'}
+                  {themeMode === 'light' ? (
+                    <Sun size={16} aria-hidden="true" />
+                  ) : themeMode === 'dark' ? (
+                    <Moon size={16} aria-hidden="true" />
+                  ) : (
+                    <Monitor size={16} aria-hidden="true" />
+                  )}
+                </button>
+              )}
+            </Tooltip>
+            <div className="sidebar-footer-divider w-full border-t hairline" role="separator" />
+            <div className="flex items-center justify-between gap-2 w-full">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <div className="w-10 h-8 flex items-center justify-center shrink-0">
+                  <div
+                    className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
+                    style={{ background: 'color-mix(in oklab, var(--primary) 16%, transparent)', color: 'var(--primary)' }}
+                  >
+                    {Array.from(user.name)[0] ?? '?'}
+                  </div>
                 </div>
                 <div className="sidebar-user-meta min-w-0">
                   <div className="text-xs font-medium truncate">{user.name}</div>
                   <div className="text-xs text-[var(--muted-foreground)] truncate">{GLOBAL_ROLE_LABEL[user.globalRole]}</div>
                 </div>
               </div>
-              <div className="flex items-center gap-1">
-                <Tooltip label={`切换外观：${THEME_LABELS[themeMode]}`} placement="end">
-                  {(tipProps) => (
-                    <button
-                      {...tipProps}
-                      type="button"
-                      onClick={cycleTheme}
-                      aria-label="切换外观"
-                      className="sidebar-theme-compact w-8 h-8 items-center justify-center rounded-lg border hairline text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer"
-                    >
-                      <SunMoon size={15} aria-hidden="true" />
-                    </button>
-                  )}
-                </Tooltip>
-                <Tooltip label="退出登录" placement="end">
-                  {(tipProps) => (
-                    <button
-                      {...tipProps}
-                      type="button"
-                      onClick={onLogout}
-                      aria-label="退出登录"
-                      className="sidebar-label w-7 h-7 inline-flex items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer"
-                    >
-                      <LogOut size={14} aria-hidden="true" />
-                    </button>
-                  )}
-                </Tooltip>
-              </div>
+              <Tooltip label="退出登录" placement="end">
+                {(tipProps) => (
+                  <button
+                    {...tipProps}
+                    type="button"
+                    onClick={onLogout}
+                    aria-label="退出登录"
+                    className="sidebar-label w-7 h-7 inline-flex items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer shrink-0"
+                  >
+                    <LogOut size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </Tooltip>
             </div>
           </div>
         </aside>
@@ -500,17 +542,32 @@ export function AppShell({
               </button>
             </>
           )}
-          <div className="pt-4 px-1 grid grid-cols-3 gap-1">
-            {(['system', 'light', 'dark'] as ThemeMode[]).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setThemeMode(m)}
-                className="px-2 py-1.5 rounded-md border hairline text-xs"
-              >
-                {m === 'system' ? '跟随' : m === 'light' ? '浅色' : '深色'}
-              </button>
-            ))}
+          <div role="group" aria-label="切换明暗主题" className="pt-4 px-1 grid grid-cols-3 gap-1">
+            {THEME_OPTIONS.map(({ mode, label, Icon }) => {
+              const active = themeMode === mode
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setThemeMode(mode)}
+                  aria-label={label}
+                  aria-pressed={active}
+                  title={label}
+                  className="h-8 inline-flex items-center justify-center rounded-md border hairline text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                  style={
+                    active
+                      ? {
+                          borderColor: 'var(--primary)',
+                          background: 'color-mix(in oklab, var(--primary) 12%, transparent)',
+                          color: 'var(--primary)',
+                        }
+                      : undefined
+                  }
+                >
+                  <Icon size={14} aria-hidden="true" />
+                </button>
+              )
+            })}
           </div>
         </nav>
         <div className="p-3 border-t hairline flex items-center justify-between gap-2">

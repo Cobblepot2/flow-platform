@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
-import { DueBadge, StatusPill, toneStyle, TypeGlyph } from '../../components/Badges'
+import { DueBadge, PriorityPill, StatusPill, toneStyle, TypeGlyph } from '../../components/Badges'
 import type { WorkspaceFilters } from '../../components/AppShell'
 import { getDashboard } from '../../lib/api'
 import type { Project, PublicUser, WorkItemSummary } from '../../lib/types'
@@ -211,6 +211,7 @@ export function FocusPage({
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs text-[var(--muted-foreground)] tabular-nums">{item.itemKey}</span>
                         <TypeGlyph type={item.type} />
+                        <PriorityPill priority={item.priority} />
                         <StatusPill status={item.status} />
                         {item.gitlabSummary.latestMr && (
                           <span

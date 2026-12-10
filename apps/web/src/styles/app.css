@@ -235,21 +235,68 @@ summary:focus-visible,
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  min-block-size: 3.5rem;
-  padding-inline: 0.875rem;
+  block-size: 3.5rem;
+  padding-inline: 0.75rem;
 }
 
 .app-sidebar[data-collapsed="true"] .sidebar-header {
-  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+.brand-slot {
+  position: relative;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  flex: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.75rem 0;
+  border-radius: 0.5rem;
+}
+
+.brand-toggle {
+  color: var(--muted-foreground);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.brand-toggle-logo,
+.brand-toggle-icon {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.brand-toggle-icon {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+.brand-toggle:hover,
+.brand-toggle:focus-visible {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--muted-foreground) 10%, transparent);
+}
+
+.brand-toggle:hover .brand-toggle-logo,
+.brand-toggle:focus-visible .brand-toggle-logo {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+.brand-toggle:hover .brand-toggle-icon,
+.brand-toggle:focus-visible .brand-toggle-icon {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .sidebar-nav {
   flex: 1;
   min-block-size: 0;
+  padding: 0.625rem 0.75rem;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -271,7 +318,6 @@ summary:focus-visible,
 }
 
 .app-sidebar[data-collapsed="true"] .sidebar-label,
-.app-sidebar[data-collapsed="true"] .sidebar-section-title,
 .app-sidebar[data-collapsed="true"] .sidebar-badge,
 .app-sidebar[data-collapsed="true"] .sidebar-project-card,
 .app-sidebar[data-collapsed="true"] .sidebar-theme-full,
@@ -289,7 +335,13 @@ summary:focus-visible,
 
 .nav-item {
   position: relative;
-  min-block-size: 2.25rem;
+  block-size: 2.5rem;
+  padding-inline: 0.75rem;
+  overflow: hidden;
+}
+
+.nav-item .sidebar-label {
+  margin-inline-start: 0.625rem;
 }
 
 .nav-item[aria-current="page"] {
@@ -316,29 +368,26 @@ summary:focus-visible,
   background: var(--primary);
 }
 
-.app-sidebar[data-collapsed="true"] .nav-item {
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
-  margin-inline: auto;
-  justify-content: center;
-  padding: 0;
+.sidebar-footer {
+  padding: 0.75rem;
 }
 
 .app-sidebar[data-collapsed="true"] .sidebar-footer {
+  display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 0.5rem;
-  padding: 0.75rem 0.5rem;
+  padding: 0.75rem;
 }
 
 .sidebar-divider {
   margin: 0.5rem 0.625rem;
 }
 
-.app-sidebar[data-collapsed="true"] .sidebar-divider {
+.app-sidebar[data-collapsed="true"] .sidebar-divider,
+.app-sidebar[data-collapsed="true"] .sidebar-footer-divider {
   inline-size: 1.75rem;
-  margin: 0.5rem auto;
+  margin-inline: auto;
 }
 
 /* CSS Anchor Positioning tab underline */

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { DueBadge, StatusPill, TypeGlyph } from '../../components/Badges'
+import { DueBadge, PriorityPill, StatusPill, TypeGlyph } from '../../components/Badges'
 import type { WorkspaceFilters } from '../../components/AppShell'
 import { useToast } from '../../components/Toast'
 import { ApiClientError, listProjectItems, startWorkItem } from '../../lib/api'
@@ -105,7 +105,10 @@ export function BoardPage({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-xs text-[var(--muted-foreground)] tabular-nums">{item.itemKey}</span>
-                        <TypeGlyph type={item.type} />
+                        <div className="flex items-center gap-1.5">
+                          <PriorityPill priority={item.priority} />
+                          <TypeGlyph type={item.type} />
+                        </div>
                       </div>
                       <button
                         type="button"

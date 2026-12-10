@@ -21,10 +21,10 @@ export const TYPE_LABEL: Record<ItemType, string> = {
 }
 
 export const PRIORITY_LABEL: Record<Priority, string> = {
-  urgent: '紧急',
-  high: '高',
-  medium: '中',
-  low: '低',
+  urgent: 'P0',
+  high: 'P1',
+  medium: 'P2',
+  low: 'P3',
 }
 
 export const GLOBAL_ROLE_LABEL: Record<GlobalRole, string> = {
