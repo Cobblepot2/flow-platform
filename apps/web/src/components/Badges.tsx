@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { ItemStatus, ItemType } from '@maxout/shared'
-import { DUE_LABEL, GLOBAL_ROLE_LABEL, STATUS_LABEL, TYPE_LABEL } from '../lib/format'
-import type { GlobalRole, WorkItemSummary } from '../lib/types'
+import { DUE_LABEL, GLOBAL_ROLE_LABEL, PRIORITY_LABEL, STATUS_LABEL, TYPE_LABEL } from '../lib/format'
+import type { GlobalRole, Priority, WorkItemSummary } from '../lib/types'
 
 export type Tone = 'primary' | 'success' | 'warning' | 'error' | 'muted'
 
@@ -153,6 +153,24 @@ export function DueBadge({ item }: { item: Pick<WorkItemSummary, 'status' | 'cyc
     )
   }
   return null
+}
+
+const PRIORITY_TONE: Record<Priority, Tone> = {
+  urgent: 'error',
+  high: 'warning',
+  medium: 'muted',
+  low: 'muted',
+}
+
+export function PriorityPill({ priority }: { priority: Priority }) {
+  return (
+    <span
+      className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-semibold whitespace-nowrap tabular-nums"
+      style={toneStyle(PRIORITY_TONE[priority])}
+    >
+      {PRIORITY_LABEL[priority]}
+    </span>
+  )
 }
 
 export function RolePill({ role }: { role: GlobalRole }) {
