@@ -4,7 +4,7 @@ import {
   primaryKey, unique, index, check,
 } from 'drizzle-orm/pg-core'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
-import { itemTypes, itemStatuses, priorities, reviewModes, severities } from '@maxout/shared'
+import { defaultWorkItemPriority, itemTypes, itemStatuses, priorities, reviewModes, severities } from '@maxout/shared'
 import type { NoticeMessage } from '../ports/notifier.js'
 
 const instant = (name: string) => timestamp(name, { withTimezone: true })
@@ -107,7 +107,7 @@ export const workItems = pgTable('work_items', {
   type: itemType('type').notNull(),
   title: text('title').notNull(),
   description: text('description').notNull().default(''),
-  priority: priority('priority').notNull().default('medium'),
+  priority: priority('priority').notNull().default(defaultWorkItemPriority),
   status: itemStatus('status').notNull(),
   iterationId: uuid('iteration_id').references(() => iterations.id),
   parentStoryId: uuid('parent_story_id').references((): AnyPgColumn => workItems.id),
@@ -118,6 +118,7 @@ export const workItems = pgTable('work_items', {
   reviewStage: reviewStage('review_stage'),
   assignerId: uuid('assigner_id').references(() => users.id),
   estimateDays: integer('estimate_days').notNull().default(0),
+  plannedStartDate: date('planned_start_date'),
   deadline: date('deadline'),
   startedAt: instant('started_at'),
   completedAt: instant('completed_at'),

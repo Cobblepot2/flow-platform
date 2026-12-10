@@ -96,6 +96,7 @@ export interface WorkItemSummary {
   reviewStage: 'assigner' | 'requester' | null
   assignerId: string | null
   estimateDays: number
+  plannedStartDate: string | null
   deadline: string | null
   startedAt: string | null
   completedAt: string | null

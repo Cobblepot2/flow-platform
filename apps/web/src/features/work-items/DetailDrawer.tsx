@@ -37,6 +37,7 @@ export function DetailDrawer({
   const [editReviewer, setEditReviewer] = useState('')
   const [editEstimate, setEditEstimate] = useState('0')
   const [editDeadline, setEditDeadline] = useState('')
+  const [editPlannedStartDate, setEditPlannedStartDate] = useState('')
 
   const { data: item, isLoading, error } = useQuery({
     queryKey: ['work-item', itemKey],
@@ -105,6 +106,7 @@ export function DetailDrawer({
         assigneeId: editAssignee || null,
         reviewerId: editReviewer || null,
         estimateDays: Number(editEstimate || 0),
+        plannedStartDate: editPlannedStartDate || null,
         deadline: editDeadline || null,
         expectedVersion: item!.version,
       }),
@@ -122,6 +124,7 @@ export function DetailDrawer({
     setEditReviewer(item.reviewerId ?? '')
     setEditEstimate(String(item.estimateDays))
     setEditDeadline(item.deadline ?? '')
+    setEditPlannedStartDate(item.plannedStartDate ?? '')
     setEditingProps((prev) => !prev)
   }
 
@@ -199,6 +202,10 @@ export function DetailDrawer({
                   </div>
                 </div>
                 <div>
+                  <div className="text-[var(--muted-foreground)]">计划开始日期</div>
+                  <div className="font-medium tabular-nums mt-0.5">{item.plannedStartDate ?? '—'}</div>
+                </div>
+                <div>
                   <div className="text-[var(--muted-foreground)]">截止日期</div>
                   <div className="font-medium tabular-nums mt-0.5">{item.deadline ?? '—'}</div>
                 </div>
@@ -263,6 +270,17 @@ export function DetailDrawer({
                       step={1}
                       value={editEstimate}
                       onChange={(e) => setEditEstimate(e.target.value)}
+                      className="w-full px-2 py-1.5 rounded-lg border hairline bg-[var(--background)] tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="edit-start-date" className="block text-[var(--muted-foreground)] mb-1">计划开始日期</label>
+                    <input
+                      id="edit-start-date"
+                      name="plannedStartDate"
+                      type="date"
+                      value={editPlannedStartDate}
+                      onChange={(e) => setEditPlannedStartDate(e.target.value)}
                       className="w-full px-2 py-1.5 rounded-lg border hairline bg-[var(--background)] tabular-nums"
                     />
                   </div>
