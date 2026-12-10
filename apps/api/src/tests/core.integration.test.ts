@@ -77,6 +77,29 @@ describe('REST + PostgreSQL', () => {
     expect((await prod.request('/mcp')).status).toBe(405)
   })
 
+  it('defaults new work item priority and stores the planned start separately from execution', async () => {
+    const lead = await login(names.lead)
+    const projectKey = ('D' + crypto.randomUUID().slice(0, 7)).toUpperCase()
+    const projectPath = '/api/v1/projects/' + projectKey
+    await call('/api/v1/projects', 'POST', { key: projectKey, name: 'Creation defaults' }, lead.cookie, 201)
+    for (const type of ['task', 'story', 'bug']) {
+      const { data: item } = await call(projectPath + '/items', 'POST', { type, title: type }, lead.cookie, 201)
+      expect(item).toMatchObject({
+        priority: 'urgent', plannedStartDate: '2026-12-11', startedAt: null, deadline: null, cycleDays: null,
+      })
+    }
+    const input = { type: 'task', title: '自定义计划', priority: 'low', plannedStartDate: '2026-12-20', estimateDays: 0 }
+    const { data: item } = await call(projectPath + '/items', 'POST', input, lead.cookie, 201)
+    expect(item).toMatchObject({ priority: 'low', plannedStartDate: '2026-12-20', estimateDays: 0 })
+    const url = '/api/v1/items/' + item.itemKey
+    await call(url, 'PATCH', { expectedVersion: item.version, plannedStartDate: '2026-12-21' }, lead.cookie)
+    const { data: updated } = await call(url, 'GET', undefined, lead.cookie)
+    expect(updated).toMatchObject({ plannedStartDate: '2026-12-21', startedAt: null })
+    const { data: started } = await call(url + '/start', 'POST', { expectedVersion: updated.version }, lead.cookie)
+    expect(started).toMatchObject({ plannedStartDate: '2026-12-21', startedAt: now.toISOString() })
+    await call(projectPath + '/items', 'POST', { ...input, plannedStartDate: '2026-02-30' }, lead.cookie, 400)
+  })
+
   it('exercises permissions, story review, zero-day tasks, two-stage review and deduplicated outbox', async () => {
     const lead = await login(names.lead)
     const worker = await login(names.worker)

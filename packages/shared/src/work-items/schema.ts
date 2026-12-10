@@ -8,6 +8,7 @@ export const calendarDate = z.iso.date()
 export const estimateDays = z.int().min(0).max(2147483647)
 export const version = z.int().min(1).max(2147483647)
 export const priorities = ['urgent', 'high', 'medium', 'low'] as const
+export const defaultWorkItemPriority = 'urgent'
 export const reviewModes = ['single', 'two_stage'] as const
 export const severities = ['blocker', 'major', 'minor', 'trivial'] as const
 export const visibleNote = z.string().trim().max(10000).refine(
@@ -25,15 +26,17 @@ const editable = z.object({
   reviewerId: uuid.nullable(),
   reviewMode: z.enum(reviewModes),
   estimateDays,
+  plannedStartDate: calendarDate.nullable(),
   deadline: calendarDate.nullable(),
   severity: z.enum(severities).nullable(),
   environment: z.string().trim().max(500).nullable(),
 })
 
 const creationFields = editable.omit({
-  parentStoryId: true, severity: true, environment: true,
+  parentStoryId: true, severity: true, environment: true, plannedStartDate: true,
 }).partial({ description: true, priority: true, iterationId: true, assigneeId: true,
   reviewerId: true, reviewMode: true, estimateDays: true, deadline: true })
+  .extend({ plannedStartDate: calendarDate.optional() })
 
 export const createWorkItem = z.discriminatedUnion('type', [
   creationFields.extend({ type: z.literal('story'), reviewMode: z.literal('single').optional() }).strict(),

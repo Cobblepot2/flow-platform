@@ -137,6 +137,7 @@ export interface CreateItemPayload {
   reviewerId?: string | null
   reviewMode?: ReviewMode
   estimateDays?: number
+  plannedStartDate?: string
   deadline?: string | null
   severity?: Severity | null
   environment?: string | null
@@ -153,7 +154,10 @@ export const getWorkItem = (itemKey: string) =>
 
 export const patchWorkItem = (
   itemKey: string,
-  input: Partial<Omit<CreateItemPayload, 'type'>> & { expectedVersion: number },
+  input: Partial<Omit<CreateItemPayload, 'type' | 'plannedStartDate'>> & {
+    plannedStartDate?: string | null
+    expectedVersion: number
+  },
 ) =>
   request<WorkItemSummary>(`/api/v1/items/${encodeURIComponent(itemKey)}`, {
     method: 'PATCH',

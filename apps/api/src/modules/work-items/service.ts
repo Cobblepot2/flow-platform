@@ -1,5 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm'
-import { canTransition, workItemRegistry } from '@maxout/shared'
+import { canTransition, shanghai, workItemRegistry } from '@maxout/shared'
 import type { ItemStatus, NewWorkItem, itemFilters, patchWorkItem } from '@maxout/shared'
 import type { z } from 'zod'
 import { projects, workItems } from '../../db/schema.js'
@@ -36,6 +36,7 @@ export async function createItem(deps: WorkDeps, actor: Actor, key: string, inpu
     const [created] = await tx.insert(workItems).values({
       ...input, projectId: project.id, seq: sequence.next - 1, creatorId: actor.id,
       status: workItemRegistry[input.type].initial, assignerId: input.assigneeId ? actor.id : null,
+      plannedStartDate: input.plannedStartDate ?? deps.clock.todayInTz(shanghai),
       createdAt: now, updatedAt: now,
     }).returning()
     if (!created) throw new Error('Work item insert returned no record')

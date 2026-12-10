@@ -15,6 +15,13 @@
       "when": 1796881139209,
       "tag": "0001_lumpy_skullbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796889884452,
+      "tag": "0002_work_item_planned_start",
+      "breakpoints": true
     }
   ]
 }
