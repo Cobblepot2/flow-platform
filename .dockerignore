@@ -1,0 +1,7 @@
+.git
+**/node_modules
+**/dist
+.local
+.env*
+MAXOUT_FLOW_V2_SPEC.md
+UI_STYLE_TEMPLATE.html

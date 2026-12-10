@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: maxout_flow
+      POSTGRES_USER: flow
+      POSTGRES_PASSWORD: ${FLOW_DB_PASSWORD:?set FLOW_DB_PASSWORD}
+    volumes:
+      - flow_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flow -d maxout_flow"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgres://flow:${FLOW_DB_PASSWORD:?set FLOW_DB_PASSWORD}@db:5432/maxout_flow
+      PUBLIC_URL: ${PUBLIC_URL:-http://127.0.0.1:3000}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
+      FEISHU_APP_ID: ${FEISHU_APP_ID:-}
+      FEISHU_APP_SECRET: ${FEISHU_APP_SECRET:-}
+      BOOTSTRAP_ADMIN_OPEN_IDS: ${BOOTSTRAP_ADMIN_OPEN_IDS:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "node apps/api/dist/db/migrate.js && node apps/api/dist/server.js"]
+    ports:
+      - "127.0.0.1:${FLOW_PORT:-3000}:3000"
+volumes:
+  flow_db_data:
