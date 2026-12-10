@@ -8,6 +8,13 @@
       "when": 1796877950355,
       "tag": "0000_handy_lilandra",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796881139209,
+      "tag": "0001_lumpy_skullbuster",
+      "breakpoints": true
     }
   ]
 }

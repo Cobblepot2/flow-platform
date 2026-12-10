@@ -1,4 +1,5 @@
 import type { ExternalIdentity, IdentityProvider } from '../../ports/identity.js'
+import type { DirectorySnapshot, DirectorySyncProvider } from '../../ports/directory-sync.js'
 import type { NoticeMessage, NotificationSender } from '../../ports/notifier.js'
 
 export function memoryIdentity(identities: ReadonlyMap<string, ExternalIdentity>): IdentityProvider {
@@ -14,6 +15,10 @@ export function memoryIdentity(identities: ReadonlyMap<string, ExternalIdentity>
       return user
     },
   }
+}
+
+export function memoryDirectory(snapshot: DirectorySnapshot): DirectorySyncProvider {
+  return { async listPeople() { return structuredClone(snapshot) } }
 }
 
 export function memoryNotifier() {

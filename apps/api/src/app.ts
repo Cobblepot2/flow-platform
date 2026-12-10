@@ -18,9 +18,11 @@ import { projectKey } from '@maxout/shared'
 import { bindGitlab, gitlabBindingInput, handleGitlab } from './modules/gitlab/service.js'
 import { projectRoutes } from './modules/projects/routes.js'
 import { workItemRoutes } from './modules/work-items/routes.js'
+import { adminRoutes } from './modules/admin/routes.js'
+import type { DirectorySyncProvider } from './ports/directory-sync.js'
 import type { Clock } from './ports/clock.js'
 
-export function createApp(db: Database, clock: Clock, config: AuthOptions & { webRoot?: string }) {
+export function createApp(db: Database, clock: Clock, config: AuthOptions & { webRoot?: string; directory?: DirectorySyncProvider; feishuAppId?: string }) {
   const app = new Hono<ApiEnv>()
   const publicOrigin = new URL(config.publicUrl).origin
   const business = new Hono<ApiEnv>()
@@ -77,6 +79,7 @@ export function createApp(db: Database, clock: Clock, config: AuthOptions & { we
   business.get('/me', (c) => ok(c, publicUser(c.get('actor'))))
   business.route('/', projectRoutes(db, clock))
   business.route('/', workItemRoutes(deps))
+  business.route('/admin', adminRoutes(db, clock, config.directory, config.feishuAppId))
   business.route('/tokens', tokenRoutes(db, clock))
   app.route('/api/v1', business)
   app.route('/mcp', mcpRoutes(deps, publicOrigin))

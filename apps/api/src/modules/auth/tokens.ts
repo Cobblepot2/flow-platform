@@ -52,15 +52,21 @@ export function tokenRoutes(db: Database, clock: Clock) {
   app.post('/', async (c) => {
     const actor = c.get('actor')
     const input = await body(c, createToken)
-    if (actor.globalRole === 'viewer' && input.scopes.includes('work_items:write')) throw forbidden()
     const now = clock.now()
     const expiresAt = input.expiresAt ? new Date(input.expiresAt) : null
     if (expiresAt && expiresAt <= now) throw invalid('过期时间必须晚于当前时间', 'expiresAt')
     const token = 'flow_' + randomToken()
-    const [created] = await db.insert(apiTokens).values({
-      userId: actor.id, tokenHash: digest(token), name: input.name,
-      scopes: [...new Set(input.scopes)], expiresAt, createdAt: now,
-    }).returning(visible)
+    const created = await db.transaction(async (tx) => {
+      const [user] = await tx.select({ globalRole: users.globalRole }).from(users)
+        .where(and(eq(users.id, actor.id), eq(users.isActive, true))).for('update')
+      if (!user) throw unauthorized()
+      if (user.globalRole === 'viewer' && input.scopes.includes('work_items:write')) throw forbidden()
+      const [entry] = await tx.insert(apiTokens).values({
+        userId: actor.id, tokenHash: digest(token), name: input.name,
+        scopes: [...new Set(input.scopes)], expiresAt, createdAt: now,
+      }).returning(visible)
+      return entry
+    })
     return ok(c, { ...created, token }, 201)
   })
   app.delete('/:id', async (c) => {

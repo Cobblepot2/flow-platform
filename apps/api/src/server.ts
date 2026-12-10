@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { serve } from '@hono/node-server'
 import { createApp } from './app.js'
 import { createFeishuAdapters } from './adapters/feishu/client.js'
+import { workplaceDirectory } from './adapters/feishu/directory.js'
 import { connectDatabase } from './db/client.js'
 import { createReminderSchedule } from './modules/reminders/service.js'
 import { deliverOutbox } from './modules/notifications/worker.js'
@@ -22,10 +23,16 @@ if (Boolean(appId) !== Boolean(appSecret)) throw new Error('Both FEISHU_APP_ID a
 const feishu = appId && appSecret ? createFeishuAdapters({
   appId, appSecret, redirectUri: new URL('/api/auth/feishu/callback', publicUrl).href,
 }) : undefined
+const directoryUrl = process.env.WORKPLACE_DIRECTORY_URL
+const directoryToken = process.env.WORKPLACE_DIRECTORY_TOKEN
+if ((directoryUrl || directoryToken) && (!directoryUrl || !directoryToken || !appId)) {
+  throw new Error('WORKPLACE_DIRECTORY_URL, WORKPLACE_DIRECTORY_TOKEN and FEISHU_APP_ID are required for directory sync')
+}
+const directory = directoryUrl && directoryToken ? workplaceDirectory(directoryUrl, directoryToken) : undefined
 const connection = connectDatabase(databaseUrl)
 const app = createApp(connection.db, systemClock, {
   production, allowDevAuth: process.env.ENABLE_DEV_AUTH === 'true' && host === '127.0.0.1',
-  publicUrl, sessionSecret, identity: feishu?.identity, webRoot: fileURLToPath(new URL('../../web/dist', import.meta.url)),
+  publicUrl, sessionSecret, directory, feishuAppId: appId, identity: feishu?.identity, webRoot: fileURLToPath(new URL('../../web/dist', import.meta.url)),
   adminOpenIds: new Set((process.env.BOOTSTRAP_ADMIN_OPEN_IDS ?? '').split(',').map((id) => id.trim()).filter(Boolean)),
 })
 
