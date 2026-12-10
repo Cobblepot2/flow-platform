@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DueBadge, PriorityPill, StatusPill, toneStyle, TypeGlyph } from '../../components/Badges'
 import type { WorkspaceFilters } from '../../components/AppShell'
 import { getDashboard } from '../../lib/api'
+import { workspaceGreeting } from '../../lib/format'
 import type { Project, PublicUser, WorkItemSummary } from '../../lib/types'
 
 type FocusTab = 'all' | 'todo' | 'story_review' | 'completion_review' | 'due'
@@ -24,6 +25,7 @@ export function FocusPage({
   onOpenReview,
   onOpenCreateProject,
 }: FocusPageProps) {
+  const [greeting, setGreeting] = useState(workspaceGreeting)
   const [tab, setTab] = useState<FocusTab>('all')
   const tabRefs = useRef<Record<FocusTab, HTMLButtonElement | null>>({
     all: null,
@@ -37,6 +39,28 @@ export function FocusPage({
     queryKey: ['dashboard'],
     queryFn: getDashboard,
   })
+
+  useEffect(() => {
+    const minute = 60_000
+    let timer: number | undefined
+
+    const refreshGreeting = () => {
+      window.clearTimeout(timer)
+      const now = new Date()
+      setGreeting(workspaceGreeting(now))
+      timer = window.setTimeout(refreshGreeting, minute - now.getTime() % minute)
+    }
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') refreshGreeting()
+    }
+
+    refreshGreeting()
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
+  }, [])
 
   const filteredList = useMemo(() => {
     if (!data) return []
@@ -114,7 +138,7 @@ export function FocusPage({
     <section aria-labelledby="main-heading" className="space-y-6">
       <div>
         <h1 id="main-heading" tabIndex={-1} className="text-xl sm:text-2xl font-semibold tracking-tight outline-none">
-          早上好，{user.name}
+          {greeting}，{user.name}
         </h1>
       </div>
 

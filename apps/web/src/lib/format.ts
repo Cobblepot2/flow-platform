@@ -1,3 +1,4 @@
+import { shanghai } from '@maxout/shared'
 import type { ItemStatus, ItemType } from '@maxout/shared'
 import type { DueStatus, GlobalRole, IterationStatus, Priority, ProjectRole } from './types'
 
@@ -49,6 +50,21 @@ export const DUE_LABEL: Record<DueStatus, string> = {
   none: '',
   due_soon: '即将到期',
   overdue: '已逾期',
+}
+
+const shanghaiHour = new Intl.DateTimeFormat('en-GB', {
+  timeZone: shanghai,
+  hour: 'numeric',
+  hourCycle: 'h23',
+})
+
+export function workspaceGreeting(date = new Date()): string {
+  const hour = Number(shanghaiHour.format(date))
+  if (hour < 5 || hour >= 23) return '夜深了'
+  if (hour < 12) return '早上好'
+  if (hour < 14) return '中午好'
+  if (hour < 18) return '下午好'
+  return '晚上好'
 }
 
 export function formatTodayCN(date = new Date()): string {
