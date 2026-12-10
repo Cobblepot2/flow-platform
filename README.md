@@ -25,6 +25,22 @@ Invoke-RestMethod 'http://127.0.0.1:3000/api/v1/projects' -WebSession $flow
 
 前端开发可运行 `pnpm --filter @maxout/web dev`。Vite 代理 `/api` 和 `/mcp`，可用 `FLOW_API_URL` 更改 API 地址。该包目前提供供 Gemini 接入的 Vite 入口。后端从 `apps/web/dist` 提供构建后的静态文件，页面路径支持 SPA 回退。
 
+## 协作同步与本地预览更新（给 GPT / Gemini）
+
+- 开发前与每次合入 PR 后，请先拉取远端最新 `origin/main`（`git pull --ff-only origin main`），确保前后端（Gemini / GPT）始终基于最新主干改动协作，避免在旧代码上继续修改产生冲突或遗漏更新。
+- 本地预览服务（`node apps/api/dist/server.js`，监听 `http://127.0.0.1:3000`）直接托管已构建的 `apps/web/dist` 与 `apps/api/dist`，**远端合并 PR 后本地网页不会自动热更新**。当修改或合并代码后需要更新本地运行环境与网页效果时，请在仓库根目录执行：
+
+```powershell
+git pull --ff-only origin main
+corepack pnpm install --frozen-lockfile # 仅在依赖变更时执行
+corepack pnpm -r build
+# 若包含数据库迁移（apps/api/drizzle 变更），再执行：
+# corepack pnpm --filter @maxout/api db:migrate
+# 最后重启本地预览进程（node apps/api/dist/server.js 或 pnpm dev），刷新浏览器即可生效
+```
+
+- 分工与署名约定：前端交互与界面优化由 Gemini 提交 PR 并合并，后端需求通过 GitHub Issue 交由 GPT 处理；Gemini 提交的 PR 与 Issue 均标注 `[Gemini]`。
+
 ## 验证
 
 ```powershell
