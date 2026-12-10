@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ItemType, ReviewMode } from '@maxout/shared'
-import { dateInTimeZone, defaultWorkItemPriority, fridayOfWeek, priorities, severities } from '@maxout/shared'
+import { dateInTimeZone, defaultWorkItemPriority, fridayOnOrAfter, priorities, severities } from '@maxout/shared'
 import { Dialog } from '../../components/Dialog'
 import { useToast } from '../../components/Toast'
 import { ApiClientError, createWorkItem, listIterations, listMembers, listProjectItems } from '../../lib/api'
@@ -65,7 +65,7 @@ export function CreateItemModal({ open, projectKey, onClose }: CreateItemModalPr
 
   const writableMembers = members.filter((m) => m.role !== 'viewer')
   const startDate = plannedStartDate ?? dateInTimeZone(new Date())
-  const deadline = deadlineOverride ?? fridayOfWeek(startDate) ?? ''
+  const deadline = deadlineOverride ?? fridayOnOrAfter(startDate) ?? ''
 
   const createMut = useMutation({
     mutationFn: () => {

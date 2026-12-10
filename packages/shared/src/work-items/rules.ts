@@ -12,13 +12,14 @@ export function dateInTimeZone(instant: Date, zone = shanghai): string {
   return [value('year'), value('month'), value('day')].join('-')
 }
 
-export function fridayOfWeek(value: string): string | null {
+export function fridayOnOrAfter(value: string): string | null {
   if (!calendarDate.safeParse(value).success) return null
   const date = new Date(value)
-  const daySinceMonday = (date.getUTCDay() + 6) % 7
-  date.setUTCDate(date.getUTCDate() + 4 - daySinceMonday)
-  const friday = calendarDate.safeParse(date.toISOString().split('T')[0])
-  return friday.success ? friday.data : null
+  const friday = 5
+  const daysUntilFriday = (friday - date.getUTCDay() + 7) % 7
+  date.setUTCDate(date.getUTCDate() + daysUntilFriday)
+  const result = calendarDate.safeParse(date.toISOString().split('T')[0])
+  return result.success ? result.data : null
 }
 
 export function computeNaturalCycleDays(startedAt: Date, endAt: Date, zone = shanghai) {
